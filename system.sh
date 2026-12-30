@@ -4,7 +4,7 @@ set -eu
 [ "$(id -u)" -eq 0 ] || { echo "[dotfile] must be root" >&2; exit 1; }
 
 freebsd() {
-  PACKAGES="cowsay sl doas zsh"
+  PACKAGES="doas zsh cowsay sl cmatrix asciiquarium"
   echo "[dotfile] installing packages"
   pkg install -y $PACKAGES
 
@@ -15,7 +15,7 @@ freebsd() {
 }
 
 fedora() {
-  PACKAGES="cowsay sl zsh util-linux-user"
+  PACKAGES="util-linux zsh cowsay sl cmatrix asciiquarium"
   dnf install -y $PACKAGES
 }
 
