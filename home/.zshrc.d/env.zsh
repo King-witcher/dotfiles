@@ -1,1 +1,5 @@
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.bun/bin:$PATH"
+# drops repeated entries when shells are nested, like inside tmux
+typeset -U path
+
+path=(~/.local/bin ~/.cargo/bin ~/.bun/bin $path)
+export PATH
