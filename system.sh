@@ -15,7 +15,7 @@ freebsd() {
 }
 
 fedora() {
-  PACKAGES="cowsay sl zsh"
+  PACKAGES="cowsay sl zsh util-linux-user"
   dnf install -y $PACKAGES
 }
 

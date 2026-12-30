@@ -22,3 +22,14 @@ link() {
 
 link .zshrc
 link .zshrc.d
+
+# /etc/shells lists the shells chsh accepts
+case ${SHELL:-} in
+  */zsh) ;;
+  *)
+    zsh=$(grep '/zsh$' /etc/shells | head -n 1)
+    [ -n "$zsh" ] || { echo "[dotfile] zsh not installed, run system.sh first" >&2; exit 1; }
+    echo "[dotfile] setting default shell to $zsh"
+    chsh -s "$zsh"
+    ;;
+esac
