@@ -32,6 +32,15 @@ link .zshrc.d
 
 install_rust() {
   if [ -x ~/.cargo/bin/rustup ]; then return; fi
+
+  # Homebrew has no rustup-init
+  if [ "$(uname -s)" = Darwin ]; then
+    echo "[dotfile] installing rust"
+    installer=$(curl -fsSL https://sh.rustup.rs)
+    sh -c "$installer" sh -y --no-modify-path
+    return
+  fi
+
   command -v rustup-init >/dev/null \
   || { echo "[dotfile] rustup-init not found, run system.sh --personal first" >&2; exit 1; }
   echo "[dotfile] installing rust"
@@ -46,10 +55,34 @@ install_bun() {
   SHELL=/bin/sh bash -c "$installer"
 }
 
+install_node() {
+  export NVM_DIR=~/.nvm
+  if [ -d ~/.nvm/versions/node ]; then return; fi
+
+  if [ "$(uname -s)" = Darwin ]; then
+    nvm=/opt/homebrew/opt/nvm/nvm.sh
+  else
+    nvm=~/.nvm/nvm.sh
+    if [ ! -e "$nvm" ]; then
+      echo "[dotfile] installing nvm"
+      git clone --quiet --depth 1 --branch v0.42.0 -c advice.detachedHead=false \
+        https://github.com/nvm-sh/nvm.git ~/.nvm
+    fi
+  fi
+
+  echo "[dotfile] installing node"
+  mkdir -p ~/.nvm
+  bash -c '. "$0" --no-use && nvm install --lts' "$nvm"
+}
+
+# On FreeBSD, node comes from system.sh and bun has no build.
+# On macOS, bun comes from the Brewfile.
 if [ "$PERSONAL" = yes ]; then
   install_rust
-  # no FreeBSD build, and macOS gets it from Homebrew
-  if [ "$(uname -s)" = Linux ]; then install_bun; fi
+  case $(uname -s) in
+    Linux)  install_node; install_bun ;;
+    Darwin) install_node ;;
+  esac
 fi
 
 # /etc/shells lists the shells chsh accepts

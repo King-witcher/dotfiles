@@ -1,10 +1,15 @@
 #!/bin/sh
 set -eu
 
-[ "$(id -u)" -eq 0 ] || { echo "[dotfile] must be root" >&2; exit 1; }
+# Homebrew refuses to run as root, everything else needs it
+case $(uname -s)-$(id -u) in
+  Darwin-0)     echo "[dotfile] must not be root on macOS" >&2; exit 1 ;;
+  Darwin-*|*-0) ;;
+  *)            echo "[dotfile] must be root" >&2; exit 1 ;;
+esac
 
 # packages with the same name on every system
-COMMON="zsh git tmux htop bat gh cowsay sl cmatrix asciiquarium"
+COMMON="tmux htop bat gh cowsay sl cmatrix asciiquarium"
 COMMON_PERSONAL="cmake"
 
 # --personal: also install development tools and databases, not meant for servers
@@ -21,9 +26,10 @@ freebsd_enable() {
 }
 
 freebsd() {
-  PACKAGES="$COMMON doas vim dbus"
+  PACKAGES="$COMMON zsh git vim doas dbus"
   if [ "$PERSONAL" = yes ]; then
-    PACKAGES="$PACKAGES sdl3 rustup-init postgresql18-server postgresql18-pgvector redis"
+    PACKAGES="$PACKAGES sdl3 rustup-init node npm"
+    PACKAGES="$PACKAGES postgresql18-server postgresql18-pgvector redis"
   fi
 
   echo "[dotfile] installing packages"
@@ -59,7 +65,7 @@ EOF
 }
 
 fedora() {
-  PACKAGES="$COMMON util-linux vim-enhanced fortune-mod"
+  PACKAGES="$COMMON zsh git vim-enhanced util-linux fortune-mod"
   if [ "$PERSONAL" = yes ]; then
     PACKAGES="$PACKAGES gcc gcc-c++ SDL3-devel rustup unzip"
     PACKAGES="$PACKAGES postgresql-server pgvector valkey valkey-compat-redis"
@@ -82,8 +88,26 @@ fedora() {
   fi
 }
 
+# zsh, git and vim already come with macOS
+macos() {
+  if ! command -v brew >/dev/null; then
+    echo "[dotfile] installing Homebrew"
+    installer=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)
+    /bin/bash -c "$installer"
+    PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+  fi
+
+  echo "[dotfile] installing packages"
+  export HOMEBREW_NO_INSTALL_UPGRADE=1
+  brew install $COMMON fortune
+  if [ "$PERSONAL" = yes ]; then
+    brew bundle install --no-upgrade --file="$(dirname "$0")/Brewfile"
+  fi
+}
+
 case $(uname -s) in
   FreeBSD) OS=freebsd ;;
+  Darwin)  OS=macos ;;
   Linux)   OS=$(. /etc/os-release && echo "$ID") ;;
   *)       OS=$(uname -s) ;;
 esac
@@ -91,5 +115,6 @@ esac
 case $OS in
   freebsd) freebsd;;
   fedora) fedora;;
+  macos) macos;;
   *) echo "[dotfile] not supported OS" >&2; exit 1;;
 esac
